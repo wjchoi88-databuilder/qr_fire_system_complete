@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 QR 화재 피난 시스템 - 테스트 페이지</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 2rem;
+        }
+        
+        .header-card {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .test-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s;
+        }
+        
+        .test-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .test-item:last-child {
+            border-bottom: none;
+        }
+        
+        .test-number {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 40px;
+            font-weight: bold;
+            margin-right: 1rem;
+        }
+        
+        .test-link {
+            display: inline-block;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+        }
+        
+        .status-badge {
+            font-size: 1rem;
+            padding: 0.5rem 1rem;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <!-- 헤더 -->
+        <div class="card header-card">
+            <h1><i class="bi bi-fire"></i> QR 화재 피난 시스템</h1>
+            <h3>테스트 페이지</h3>
+            <p class="mb-0">localhost:8080</p>
+        </div>
+        
+        <!-- 서버 상태 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-server"></i> 서버 상태</h4>
+                <div class="d-flex align-items-center">
+                    <span class="status-badge badge bg-success me-3">
+                        <i class="bi bi-check-circle-fill"></i> 실행 중
+                    </span>
+                    <span>http://localhost:8080</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 로그인 정보 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-key-fill"></i> 관리자 계정</h4>
+                <div class="info-box">
+                    <p class="mb-1"><strong>아이디:</strong> admin</p>
+                    <p class="mb-1"><strong>비밀번호:</strong> admin123</p>
+                    <p class="mb-0"><strong>전화번호:</strong> 010-1234-5678</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 테스트 데이터 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-database-fill"></i> 테스트 데이터</h4>
+                <div class="warning-box">
+                    <p class="mb-2"><strong>자동 생성된 테스트 데이터:</strong></p>
+                    <ul class="mb-0">
+                        <li><strong>건물:</strong> 테스트 본관</li>
+                        <li><strong>위치:</strong> 5개 (3층 301호, 복도 / 2층 계단실 / 1층 로비, 비상구)</li>
+                        <li><strong>화재:</strong> 301호 강의실 (온도 450°C, CO2 4000ppm, 가시거리 3m, 위험도: HIGH)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 테스트 시나리오 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-list-check"></i> 테스트 시나리오</h4>
+                
+                <!-- 1. 메인 페이지 -->
+                <div class="test-item">
+                    <span class="test-number">1</span>
+                    <strong>메인 페이지</strong>
+                    <p class="mt-2 mb-2">시스템 개요 및 통계 확인</p>
+                    <a href="http://localhost:8080/" target="_blank" class="btn btn-primary test-link">
+                        <i class="bi bi-house-fill"></i> 메인 페이지 열기
+                    </a>
+                </div>
+                
+                <!-- 2. 관리자 로그인 -->
+                <div class="test-item">
+                    <span class="test-number">2</span>
+                    <strong>관리자 로그인</strong>
+                    <p class="mt-2 mb-2">admin / admin123 으로 로그인</p>
+                    <a href="http://localhost:8080/login" target="_blank" class="btn btn-success test-link">
+                        <i class="bi bi-box-arrow-in-right"></i> 로그인 페이지
+                    </a>
+                </div>
+                
+                <!-- 3. 관리자 대시보드 -->
+                <div class="test-item">
+                    <span class="test-number">3</span>
+                    <strong>관리자 대시보드</strong>
+                    <p class="mt-2 mb-2">시스템 통계 및 최근 활동 확인</p>
+                    <a href="http://localhost:8080/admin" target="_blank" class="btn btn-info test-link">
+                        <i class="bi bi-speedometer2"></i> 대시보드
+                    </a>
+                </div>
+                
+                <!-- 4. 건물 관리 -->
+                <div class="test-item">
+                    <span class="test-number">4</span>
+                    <strong>건물 관리</strong>
+                    <p class="mt-2 mb-2">건물 목록, 추가, 수정, 삭제</p>
+                    <a href="http://localhost:8080/admin/buildings" target="_blank" class="btn btn-secondary test-link">
+                        <i class="bi bi-building"></i> 건물 관리
+                    </a>
+                </div>
+                
+                <!-- 5. 위치 관리 -->
+                <div class="test-item">
+                    <span class="test-number">5</span>
+                    <strong>위치 관리</strong>
+                    <p class="mt-2 mb-2">위치 목록, GPS 좌표, QR 코드 확인</p>
+                    <a href="http://localhost:8080/admin/locations" target="_blank" class="btn btn-secondary test-link">
+                        <i class="bi bi-geo-alt-fill"></i> 위치 관리
+                    </a>
+                </div>
+                
+                <!-- 6. QR 코드 관리 -->
+                <div class="test-item">
+                    <span class="test-number">6</span>
+                    <strong>QR 코드 관리</strong>
+                    <p class="mt-2 mb-2">QR 코드 생성 및 다운로드</p>
+                    <a href="http://localhost:8080/admin/qr-codes" target="_blank" class="btn btn-warning test-link">
+                        <i class="bi bi-qr-code"></i> QR 코드 관리
+                    </a>
+                </div>
+                
+                <!-- 7. 화재 정보 입력 -->
+                <div class="test-item">
+                    <span class="test-number">7</span>
+                    <strong>🔥 화재 정보 입력</strong>
+                    <p class="mt-2 mb-2">온도, CO2, 가시거리 입력 및 자동 위험도 계산</p>
+                    <a href="http://localhost:8080/admin/fire-info/create" target="_blank" class="btn btn-danger test-link">
+                        <i class="bi bi-fire"></i> 화재 정보 입력
+                    </a>
+                    <div class="info-box mt-2">
+                        <strong>테스트 값 예시:</strong>
+                        <ul class="mb-0">
+                            <li>온도: 450°C</li>
+                            <li>CO2 농도: 4000 ppm</li>
+                            <li>가시거리: 3 m</li>
+                            <li>→ 위험도: HIGH (자동 계산)</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- 8. 화재 정보 목록 -->
+                <div class="test-item">
+                    <span class="test-number">8</span>
+                    <strong>화재 정보 목록</strong>
+                    <p class="mt-2 mb-2">등록된 화재 정보 및 종료 처리</p>
+                    <a href="http://localhost:8080/admin/fire-info" target="_blank" class="btn btn-danger test-link">
+                        <i class="bi bi-list-ul"></i> 화재 정보 목록
+                    </a>
+                </div>
+                
+                <!-- 9. QR 스캔 (사용자) -->
+                <div class="test-item">
+                    <span class="test-number">9</span>
+                    <strong>📱 QR 스캔 페이지 (사용자)</strong>
+                    <p class="mt-2 mb-2">위치 확인, 관리자 연락, 피난경로 보기</p>
+                    <a href="http://localhost:8080/scan/1" target="_blank" class="btn btn-primary test-link">
+                        <i class="bi bi-qr-code-scan"></i> 1번 위치 (301호)
+                    </a>
+                    <a href="http://localhost:8080/scan/2" target="_blank" class="btn btn-primary test-link">
+                        <i class="bi bi-qr-code-scan"></i> 2번 위치 (복도)
+                    </a>
+                    <a href="http://localhost:8080/scan/3" target="_blank" class="btn btn-primary test-link">
+                        <i class="bi bi-qr-code-scan"></i> 3번 위치 (계단실)
+                    </a>
+                    <div class="warning-box mt-2">
+                        <strong>테스트 항목:</strong>
+                        <ul class="mb-0">
+                            <li>🔥 화재 경보 표시 확인</li>
+                            <li>📞 "관리자에게 전화하기" 버튼 → tel: URI 동작 확인</li>
+                            <li>💬 "관리자에게 문자 보내기" 버튼 → sms: URI 동작 확인</li>
+                            <li>🚪 "최적 피난경로 보기" 버튼 표시 확인</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- 10. 피난경로 시각화 -->
+                <div class="test-item">
+                    <span class="test-number">10</span>
+                    <strong>🚪 피난경로 시각화</strong>
+                    <p class="mt-2 mb-2">지도에서 경로 확인, 단계별 안내</p>
+                    <a href="http://localhost:8080/evacuation-route?location_id=1&fire_id=1" target="_blank" class="btn btn-warning test-link">
+                        <i class="bi bi-sign-turn-right-fill"></i> 301호에서 피난경로
+                    </a>
+                    <a href="http://localhost:8080/evacuation-route?location_id=2&fire_id=1" target="_blank" class="btn btn-warning test-link">
+                        <i class="bi bi-sign-turn-right-fill"></i> 복도에서 피난경로
+                    </a>
+                    <div class="info-box mt-2">
+                        <strong>확인 사항:</strong>
+                        <ul class="mb-0">
+                            <li>🗺️ Leaflet 지도에 경로 표시</li>
+                            <li>🟢 시작점, 🔵 웨이포인트, 🔴 비상구 마커</li>
+                            <li>📊 안전도 점수 (0-100점)</li>
+                            <li>⏱️ 예상 소요시간</li>
+                            <li>📋 단계별 안내 메시지</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 주요 기능 체크리스트 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-clipboard-check"></i> 주요 기능 체크리스트</h4>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check1">
+                    <label class="form-check-label" for="check1">
+                        <strong>화재정보 입력:</strong> 온도, CO2, 가시거리 입력 및 자동 위험도 계산
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check2">
+                    <label class="form-check-label" for="check2">
+                        <strong>임시 피난경로 생성:</strong> 화재 회피 + 하층 우선 알고리즘
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check3">
+                    <label class="form-check-label" for="check3">
+                        <strong>피난경로 시각화:</strong> 지도에 경로 표시, 단계별 안내
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check4">
+                    <label class="form-check-label" for="check4">
+                        <strong>관리자 전화:</strong> tel: URI로 전화 앱 실행
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check5">
+                    <label class="form-check-label" for="check5">
+                        <strong>관리자 문자:</strong> sms: URI로 SMS 앱 실행 + 메시지 자동 생성
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="check6">
+                    <label class="form-check-label" for="check6">
+                        <strong>GPS 위치:</strong> 사용자 동의 후 현재 위치 표시
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- API 테스트 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-code-square"></i> API 테스트</h4>
+                <div class="test-item">
+                    <strong>시스템 상태</strong>
+                    <p class="mt-2 mb-2">서버 연결 및 DB 상태 확인</p>
+                    <a href="http://localhost:8080/test" target="_blank" class="btn btn-info test-link">
+                        <i class="bi bi-gear-fill"></i> /test API
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 서버 제어 -->
+        <div class="card">
+            <div class="card-body">
+                <h4><i class="bi bi-power"></i> 서버 제어</h4>
+                <div class="alert alert-warning">
+                    <p class="mb-2"><strong>서버 종료 방법:</strong></p>
+                    <code>pkill -f final_app.py</code>
+                    <p class="mt-2 mb-0">또는 샌드박스 터미널에서 Ctrl+C</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

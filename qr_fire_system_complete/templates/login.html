@@ -1,0 +1,40 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 로그인</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:40px}
+    .box{max-width:420px;margin:auto;padding:24px;border:1px solid #ddd;border-radius:12px}
+    label{display:block;margin-top:12px;font-weight:600}
+    input{width:100%;padding:10px;margin-top:6px;box-sizing:border-box}
+    button{margin-top:16px;width:100%;padding:12px;font-weight:700;cursor:pointer}
+    .msg{margin-top:12px;color:#b00020}
+    .hint{margin-top:10px;font-size:13px;color:#666}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>관리자 로그인</h2>
+
+    {% if error %}
+      <div class="msg">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}">
+      <input type="hidden" name="next" value="{{ next or request.args.get('next','') }}">
+
+      <label>아이디</label>
+      <input name="username" autocomplete="username" required>
+
+      <label>비밀번호</label>
+      <input name="password" type="password" autocomplete="current-password" required>
+
+      <button type="submit">로그인</button>
+    </form>
+
+    <div class="hint">기본 계정: <b>admin</b> / <b>admin123</b></div>
+  </div>
+</body>
+</html>

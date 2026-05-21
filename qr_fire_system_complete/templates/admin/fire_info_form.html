@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>화재정보 입력</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .severity-preview {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .severity-low {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .severity-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .severity-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .severity-critical {
+            background: #dc3545;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .metric-card {
+            border-left: 4px solid #667eea;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h4><i class="bi bi-fire"></i> 화재 정보 입력</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <!-- 건물 선택 -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-building"></i> 건물</label>
+                                <select class="form-select" name="building_id" id="building_id" required>
+                                    <option value="">건물을 선택하세요</option>
+                                    {% for building in buildings %}
+                                    <option value="{{ building.id }}">{{ building.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- 화재 발생 위치 -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-geo-alt"></i> 화재 발생 위치 (선택사항)</label>
+                                <select class="form-select" name="location_id" id="location_id">
+                                    <option value="">선택하지 않음</option>
+                                </select>
+                                <small class="text-muted">먼저 건물을 선택하세요</small>
+                            </div>
+                            
+                            <!-- 온도 -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-thermometer-high"></i> 온도 (°C)</label>
+                                <input type="number" step="0.1" class="form-control" name="temperature" 
+                                       id="temperature" required min="0" max="1000">
+                                <small class="text-muted">일반 화재: 200-400°C, 심각한 화재: 600°C 이상</small>
+                            </div>
+                            
+                            <!-- CO2 농도 -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-cloud-haze2"></i> CO2 농도 (ppm)</label>
+                                <input type="number" step="0.1" class="form-control" name="co2_concentration" 
+                                       id="co2_concentration" required min="0" max="50000">
+                                <small class="text-muted">정상: 400-1000ppm, 위험: 3000ppm 이상</small>
+                            </div>
+                            
+                            <!-- 가시거리 -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-eye"></i> 가시거리 (m)</label>
+                                <input type="number" step="0.1" class="form-control" name="visibility" 
+                                       id="visibility" required min="0" max="100">
+                                <small class="text-muted">안전: 10m 이상, 위험: 5m 이하</small>
+                            </div>
+                            
+                            <!-- 위험도 미리보기 -->
+                            <div class="severity-preview" id="severityPreview">
+                                위험도: <span id="severityText">-</span>
+                            </div>
+                            
+                            <!-- 정보 카드 -->
+                            <div class="row mt-3">
+                                <div class="col-md-4">
+                                    <div class="metric-card">
+                                        <h6>온도 점수</h6>
+                                        <div id="tempScore">-</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="metric-card">
+                                        <h6>CO2 점수</h6>
+                                        <div id="co2Score">-</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="metric-card">
+                                        <h6>가시거리 점수</h6>
+                                        <div id="visScore">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-danger btn-lg w-100 mt-3">
+                                <i class="bi bi-exclamation-triangle"></i> 화재 정보 등록
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 돌아가기
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 건물 선택 시 위치 목록 로드
+        document.getElementById('building_id').addEventListener('change', function() {
+            const buildingId = this.value;
+            const locationSelect = document.getElementById('location_id');
+            
+            locationSelect.innerHTML = '<option value="">로딩 중...</option>';
+            
+            if (buildingId) {
+                fetch(`/api/locations-by-building/${buildingId}`)
+                    .then(response => response.json())
+                    .then(locations => {
+                        locationSelect.innerHTML = '<option value="">선택하지 않음</option>';
+                        locations.forEach(loc => {
+                            const option = document.createElement('option');
+                            option.value = loc.id;
+                            option.textContent = loc.name;
+                            locationSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('위치 목록 로드 실패:', error);
+                        locationSelect.innerHTML = '<option value="">로딩 실패</option>';
+                    });
+            } else {
+                locationSelect.innerHTML = '<option value="">먼저 건물을 선택하세요</option>';
+            }
+        });
+        
+        // 위험도 계산 함수
+        function calculateSeverity() {
+            const temperature = parseFloat(document.getElementById('temperature').value) || 0;
+            const co2 = parseFloat(document.getElementById('co2_concentration').value) || 0;
+            const visibility = parseFloat(document.getElementById('visibility').value) || 0;
+            
+            let score = 0;
+            let tempScore = 0, co2Score = 0, visScore = 0;
+            
+            // 온도 점수
+            if (temperature >= 600) {
+                tempScore = 40;
+            } else if (temperature >= 400) {
+                tempScore = 30;
+            } else if (temperature >= 200) {
+                tempScore = 20;
+            } else if (temperature > 0) {
+                tempScore = 10;
+            }
+            
+            // CO2 점수
+            if (co2 >= 5000) {
+                co2Score = 30;
+            } else if (co2 >= 3000) {
+                co2Score = 20;
+            } else if (co2 >= 1000) {
+                co2Score = 10;
+            } else if (co2 > 0) {
+                co2Score = 5;
+            }
+            
+            // 가시거리 점수
+            if (visibility > 0 && visibility <= 2) {
+                visScore = 30;
+            } else if (visibility <= 5) {
+                visScore = 20;
+            } else if (visibility <= 10) {
+                visScore = 10;
+            } else if (visibility > 10) {
+                visScore = 5;
+            }
+            
+            score = tempScore + co2Score + visScore;
+            
+            // 위험도 결정
+            let severity, severityClass;
+            if (score >= 80) {
+                severity = 'CRITICAL';
+                severityClass = 'severity-critical';
+            } else if (score >= 60) {
+                severity = 'HIGH';
+                severityClass = 'severity-high';
+            } else if (score >= 40) {
+                severity = 'MEDIUM';
+                severityClass = 'severity-medium';
+            } else {
+                severity = 'LOW';
+                severityClass = 'severity-low';
+            }
+            
+            // UI 업데이트
+            const preview = document.getElementById('severityPreview');
+            preview.className = 'severity-preview ' + severityClass;
+            document.getElementById('severityText').textContent = severity;
+            
+            document.getElementById('tempScore').textContent = `${tempScore}/40점`;
+            document.getElementById('co2Score').textContent = `${co2Score}/30점`;
+            document.getElementById('visScore').textContent = `${visScore}/30점`;
+        }
+        
+        // 입력값 변경 시 실시간 계산
+        document.getElementById('temperature').addEventListener('input', calculateSeverity);
+        document.getElementById('co2_concentration').addEventListener('input', calculateSeverity);
+        document.getElementById('visibility').addEventListener('input', calculateSeverity);
+    </script>
+</body>
+</html>

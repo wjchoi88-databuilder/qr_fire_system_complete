@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>화재 정보 목록</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    a{color:#0b57d0;text-decoration:none}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #ddd;padding:8px}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #999;font-size:12px}
+  </style>
+</head>
+<body>
+  <h2>화재 정보 목록</h2>
+  <p>
+    <a href="{{ url_for('admin_dashboard') }}">대시보드</a> |
+    <a href="{{ url_for('create_fire_info') }}">화재 입력</a> |
+    <a href="{{ url_for('logout') }}">로그아웃</a>
+  </p>
+
+  <table>
+    <tr>
+      <th>ID</th><th>건물</th><th>위치</th><th>위험도</th><th>활성</th><th>신고시각</th><th>조치</th>
+    </tr>
+    {% for f in fire_infos %}
+      <tr>
+        <td>{{ f.id }}</td>
+        <td>{{ f.building_id }}</td>
+        <td>{{ f.location_id }}</td>
+        <td><span class="badge">{{ f.severity }}</span></td>
+        <td>{{ 'Y' if f.is_active else 'N' }}</td>
+        <td>{{ f.reported_at }}</td>
+        <td>
+          {% if f.is_active %}
+          <form method="post" action="{{ url_for('deactivate_fire_info', id=f.id) }}" style="display:inline">
+            <button type="submit">비활성화</button>
+          </form>
+          {% else %}
+            -
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7">데이터가 없습니다.</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

@@ -1,0 +1,55 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 대시보드</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .card{border:1px solid #ddd;border-radius:12px;padding:14px}
+    a{color:#0b57d0;text-decoration:none}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #ddd;padding:8px}
+  </style>
+</head>
+<body>
+  <h2>관리자 대시보드</h2>
+  <p>
+    <a href="{{ url_for('admin_fire_info') }}">화재 목록</a> |
+    <a href="{{ url_for('create_fire_info') }}">화재 입력</a> |
+    <a href="{{ url_for('admin_floorplans') }}">평면도 관리</a> |
+    <a href="{{ url_for('admin_buildings') }}">건물 관리</a> |
+    <a href="{{ url_for('admin_locations') }}">위치 관리</a> |
+    <a href="{{ url_for('logout') }}">로그아웃</a>
+  </p>
+
+  <div class="grid">
+    <div class="card"><b>건물</b><div>{{ stats.buildings }}</div></div>
+    <div class="card"><b>위치</b><div>{{ stats.locations }}</div></div>
+    <div class="card"><b>사용자</b><div>{{ stats.users }}</div></div>
+    <div class="card"><b>스캔</b><div>{{ stats.scans }}</div></div>
+    <div class="card"><b>활성 화재</b><div>{{ stats.active_fires }}</div></div>
+  </div>
+
+  <h3 style="margin-top:24px">최근 화재(활성)</h3>
+  <table>
+    <tr><th>ID</th><th>위험도</th><th>신고시각</th></tr>
+    {% for f in recent_fires %}
+      <tr><td>{{ f.id }}</td><td>{{ f.severity }}</td><td>{{ f.reported_at }}</td></tr>
+    {% else %}
+      <tr><td colspan="3">없음</td></tr>
+    {% endfor %}
+  </table>
+
+  <h3 style="margin-top:24px">최근 스캔</h3>
+  <table>
+    <tr><th>ID</th><th>Location</th><th>시간</th></tr>
+    {% for s in recent_scans %}
+      <tr><td>{{ s.id }}</td><td>{{ s.location_id }}</td><td>{{ s.scan_time }}</td></tr>
+    {% else %}
+      <tr><td colspan="3">없음</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

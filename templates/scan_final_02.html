@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>위치 확인 - {{ location.place_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        
+        .scan-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 1rem;
+        }
+        
+        .location-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem 1rem 0 0;
+            text-align: center;
+        }
+        
+        .location-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        #map {
+            height: 300px;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+        }
+        
+        .info-row {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-icon {
+            font-size: 1.5rem;
+            width: 40px;
+            color: #667eea;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #666;
+            width: 100px;
+        }
+        
+        .info-value {
+            flex: 1;
+            color: #333;
+        }
+        
+        .action-button {
+            width: 100%;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            font-size: 1.1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .action-button i {
+            font-size: 1.5rem;
+        }
+        
+        .btn-call {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            color: white;
+        }
+        
+        .btn-sms {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: white;
+        }
+        
+        .btn-evacuation {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            color: white;
+        }
+        
+        .fire-alert {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .fire-severity {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .severity-low { background: #4CAF50; }
+        .severity-medium { background: #FFC107; color: #333; }
+        .severity-high { background: #FF9800; }
+        .severity-critical { background: #F44336; animation: blink 1s infinite; }
+        
+        .admin-contact {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+        }
+        
+        .admin-contact h6 {
+            margin: 0 0 0.5rem 0;
+            color: #666;
+        }
+        
+        .admin-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .admin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .admin-item:last-child {
+            border-bottom: none;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="scan-container">
+        <!-- 화재 경보 -->
+        {% if active_fire %}
+        <div class="fire-alert">
+            <h5><i class="bi bi-exclamation-triangle-fill"></i> 화재 발생!</h5>
+            <p class="mb-2">
+                <strong>위험도:</strong> 
+                <span class="fire-severity severity-{{ active_fire.severity }}">
+                    {{ active_fire.severity.upper() }}
+                </span>
+            </p>
+            <p class="mb-0">
+                <small>
+                    온도: {{ active_fire.temperature }}°C | 
+                    CO2: {{ active_fire.co2_concentration }}ppm | 
+                    가시거리: {{ active_fire.visibility }}m
+                </small>
+            </p>
+        </div>
+        {% endif %}
+        
+        <!-- 위치 정보 카드 -->
+        <div class="card">
+            <div class="location-header">
+                <div class="location-icon">
+                    <i class="bi bi-geo-alt-fill"></i>
+                </div>
+                <h2>{{ location.place_name }}</h2>
+                <p class="mb-0">{{ location.building.name }} - {{ location.floor_number }}</p>
+            </div>
+            
+            <div class="card-body">
+                <!-- 상세 정보 -->
+                <div class="info-row">
+                    <i class="bi bi-building info-icon"></i>
+                    <span class="info-label">건물</span>
+                    <span class="info-value">{{ location.building.name }}</span>
+                </div>
+                
+                <div class="info-row">
+                    <i class="bi bi-layers info-icon"></i>
+                    <span class="info-label">층</span>
+                    <span class="info-value">{{ location.floor_number }}</span>
+                </div>
+                
+                <div class="info-row">
+                    <i class="bi bi-pin-map info-icon"></i>
+                    <span class="info-label">위치</span>
+                    <span class="info-value">{{ location.place_name }}</span>
+                </div>
+                
+                {% if location.place_description %}
+                <div class="info-row">
+                    <i class="bi bi-info-circle info-icon"></i>
+                    <span class="info-label">설명</span>
+                    <span class="info-value">{{ location.place_description }}</span>
+                </div>
+                {% endif %}
+                
+                {% if location.latitude and location.longitude %}
+                <div class="info-row">
+                    <i class="bi bi-geo info-icon"></i>
+                    <span class="info-label">좌표</span>
+                    <span class="info-value">
+                        {{ "%.6f"|format(location.latitude) }}, {{ "%.6f"|format(location.longitude) }}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 지도 -->
+        {% if location.latitude and location.longitude %}
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-map"></i> 지도에서 보기</h5>
+                <div id="map"></div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- 액션 버튼 -->
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-telephone-fill"></i> 긴급 연락</h5>
+                
+                <!-- 관리자 연락처 -->
+                {% if admin_users %}
+                <div class="admin-contact">
+                    <h6><i class="bi bi-person-badge"></i> 관리자 연락처</h6>
+                    <ul class="admin-list">
+                        {% for admin in admin_users %}
+                        <li class="admin-item">
+                            <span>
+                                <i class="bi bi-person-circle"></i> 
+                                {{ admin.username }}
+                                {% if admin.role == 'admin' %}
+                                <span class="badge bg-danger">Admin</span>
+                                {% endif %}
+                            </span>
+                            <div>
+                                {% if admin.phone %}
+                                <a href="tel:{{ admin.phone }}" class="btn btn-sm btn-success">
+                                    <i class="bi bi-telephone-fill"></i> 전화
+                                </a>
+                                <a href="sms:{{ admin.phone }}" class="btn btn-sm btn-primary ms-1">
+                                    <i class="bi bi-chat-dots-fill"></i> 문자
+                                </a>
+                                {% else %}
+                                <span class="text-muted">연락처 없음</span>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                
+                <!-- 통합 연락 버튼 -->
+                <button class="btn action-button btn-call" onclick="callEmergency()">
+                    <i class="bi bi-telephone-fill"></i>
+                    <span>관리자에게 전화하기</span>
+                </button>
+                
+                <button class="btn action-button btn-sms" onclick="sendSMS()">
+                    <i class="bi bi-chat-dots-fill"></i>
+                    <span>관리자에게 문자 보내기</span>
+                </button>
+                
+                <!-- 피난 경로 버튼 (화재 발생 시) -->
+                {% if active_fire %}
+                <button class="btn action-button btn-evacuation" onclick="showEvacuationRoute()">
+                    <i class="bi bi-sign-turn-right-fill"></i>
+                    <span>최적 피난경로 보기</span>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- GPS 동의 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="gpsConsent">
+                    <label class="form-check-label" for="gpsConsent">
+                        위치 정보 수집에 동의합니다 (긴급 구조 목적)
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 관리자 선택 모달 -->
+    <div class="modal fade" id="adminSelectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">관리자 선택</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>연락할 관리자를 선택하세요:</p>
+                    <div class="list-group" id="adminSelectList">
+                        {% for admin in admin_users %}
+                        {% if admin.phone %}
+                        <a href="#" class="list-group-item list-group-item-action" 
+                           data-phone="{{ admin.phone }}" 
+                           data-name="{{ admin.username }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <i class="bi bi-person-circle"></i> 
+                                    {{ admin.username }}
+                                    {% if admin.role == 'admin' %}
+                                    <span class="badge bg-danger">Admin</span>
+                                    {% endif %}
+                                </span>
+                                <span class="text-muted">{{ admin.phone }}</span>
+                            </div>
+                        </a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 위치 정보
+        const locationData = {
+            id: {{ location.id }},
+            name: "{{ location.place_name }}",
+            building: "{{ location.building.name }}",
+            floor: "{{ location.floor_number }}",
+            {% if location.latitude and location.longitude %}
+            lat: {{ location.latitude }},
+            lng: {{ location.longitude }}
+            {% else %}
+            lat: 37.5665,
+            lng: 126.9780
+            {% endif %}
+        };
+        
+        // 화재 정보
+        const fireData = {% if active_fire %}
+        {
+            id: {{ active_fire.id }},
+            severity: "{{ active_fire.severity }}",
+            temperature: {{ active_fire.temperature }},
+            co2: {{ active_fire.co2_concentration }},
+            visibility: {{ active_fire.visibility }}
+        }
+        {% else %}
+        null
+        {% endif %};
+        
+        // 관리자 정보
+        const adminContacts = [
+            {% for admin in admin_users %}
+            {% if admin.phone %}
+            {
+                name: "{{ admin.username }}",
+                phone: "{{ admin.phone }}",
+                role: "{{ admin.role }}"
+            }{% if not loop.last %},{% endif %}
+            {% endif %}
+            {% endfor %}
+        ];
+        
+        // 지도 초기화
+        {% if location.latitude and location.longitude %}
+        const map = L.map('map').setView([locationData.lat, locationData.lng], 18);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        const marker = L.marker([locationData.lat, locationData.lng]).addTo(map);
+        marker.bindPopup(`<b>${locationData.name}</b><br>${locationData.building} - ${locationData.floor}`).openPopup();
+        
+        // 사용자 현재 위치 표시
+        if (navigator.geolocation && document.getElementById('gpsConsent').checked) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const userLat = position.coords.latitude;
+                const userLng = position.coords.longitude;
+                
+                const userMarker = L.marker([userLat, userLng], {
+                    icon: L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41]
+                    })
+                }).addTo(map);
+                
+                userMarker.bindPopup('현재 위치').openPopup();
+            });
+        }
+        {% endif %}
+        
+        // 스캔 로그 기록
+        function logScan() {
+            const consent = document.getElementById('gpsConsent').checked;
+            
+            const logData = {
+                location_id: locationData.id,
+                consent: consent
+            };
+            
+            if (consent && navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    logData.latitude = position.coords.latitude;
+                    logData.longitude = position.coords.longitude;
+                    
+                    sendScanLog(logData);
+                }, function() {
+                    sendScanLog(logData);
+                });
+            } else {
+                sendScanLog(logData);
+            }
+        }
+        
+        function sendScanLog(data) {
+            fetch('/api/scan_log', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                console.log('스캔 로그 기록 성공:', result);
+            })
+            .catch(error => {
+                console.error('스캔 로그 기록 실패:', error);
+            });
+        }
+        
+        // 전화 걸기
+        function callEmergency() {
+            if (adminContacts.length === 0) {
+                alert('등록된 관리자 연락처가 없습니다.');
+                return;
+            }
+            
+            if (adminContacts.length === 1) {
+                window.location.href = `tel:${adminContacts[0].phone}`;
+            } else {
+                // 모달 표시
+                const modal = new bootstrap.Modal(document.getElementById('adminSelectModal'));
+                modal.show();
+                
+                // 모달에서 선택 시 전화 걸기
+                document.querySelectorAll('#adminSelectList a').forEach(item => {
+                    item.onclick = function(e) {
+                        e.preventDefault();
+                        const phone = this.getAttribute('data-phone');
+                        window.location.href = `tel:${phone}`;
+                        modal.hide();
+                    };
+                });
+            }
+        }
+        
+        // 문자 보내기
+        function sendSMS() {
+            if (adminContacts.length === 0) {
+                alert('등록된 관리자 연락처가 없습니다.');
+                return;
+            }
+            
+            const message = encodeURIComponent(
+                `[긴급] ${locationData.building} ${locationData.floor} ${locationData.name}에서 도움이 필요합니다.` +
+                (fireData ? `\n화재 발생! 위험도: ${fireData.severity}` : '')
+            );
+            
+            if (adminContacts.length === 1) {
+                window.location.href = `sms:${adminContacts[0].phone}?body=${message}`;
+            } else {
+                // 모달 표시
+                const modal = new bootstrap.Modal(document.getElementById('adminSelectModal'));
+                modal.show();
+                
+                // 모달에서 선택 시 문자 보내기
+                document.querySelectorAll('#adminSelectList a').forEach(item => {
+                    item.onclick = function(e) {
+                        e.preventDefault();
+                        const phone = this.getAttribute('data-phone');
+                        window.location.href = `sms:${phone}?body=${message}`;
+                        modal.hide();
+                    };
+                });
+            }
+        }
+        
+        // 피난 경로 보기
+        function showEvacuationRoute() {
+            if (!fireData) {
+                alert('현재 활성화된 화재 정보가 없습니다.');
+                return;
+            }
+            
+            window.location.href = `/evacuation-route?location_id=${locationData.id}&fire_id=${fireData.id}&mode=floorplan`;
+        }
+        
+        // 페이지 로드 시 스캔 로그 기록
+        window.addEventListener('load', function() {
+            logScan();
+        });
+        
+        // GPS 동의 체크박스 변경 시
+        document.getElementById('gpsConsent').addEventListener('change', function() {
+            if (this.checked) {
+                logScan();
+            }
+        });
+    </script>
+</body>
+</html>

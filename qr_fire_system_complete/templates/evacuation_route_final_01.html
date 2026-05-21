@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>최적 피난경로 - {{ start_location.place_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        
+        #map {
+            height: 400px;
+            border-radius: 1rem;
+        }
+        
+        .route-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 1rem;
+        }
+        
+        .route-header {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem 1rem 0 0;
+            text-align: center;
+        }
+        
+        .safety-score {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+        
+        .score-high { color: #28a745; }
+        .score-medium { color: #ffc107; }
+        .score-low { color: #dc3545; }
+        
+        .waypoint-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 0.5rem;
+            background: #f8f9fa;
+            border-left: 5px solid #667eea;
+        }
+        
+        .waypoint-icon {
+            font-size: 2rem;
+            width: 60px;
+            text-align: center;
+        }
+        
+        .waypoint-start { border-left-color: #28a745; }
+        .waypoint-exit { border-left-color: #dc3545; }
+        
+        .waypoint-content {
+            flex: 1;
+        }
+        
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem;
+        }
+        
+        .fire-warning {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .severity-critical { animation: blink 1.5s infinite; }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+    <div class="route-container">
+        <!-- 화재 경보 -->
+        <div class="fire-warning {% if fire_info.severity == 'critical' %}severity-critical{% endif %}">
+            <h5><i class="bi bi-exclamation-triangle-fill"></i> 화재 경보!</h5>
+            <p class="mb-0">
+                위험도: <strong>{{ fire_info.severity.upper() }}</strong> | 
+                온도: {{ fire_info.temperature }}°C | 
+                CO2: {{ fire_info.co2_concentration }}ppm | 
+                가시거리: {{ fire_info.visibility }}m
+            </p>
+        </div>
+        
+        <!-- 경로 헤더 -->
+        <div class="card">
+            <div class="route-header">
+                <h2><i class="bi bi-sign-turn-right-fill"></i> 최적 피난경로</h2>
+                <div class="safety-score {% if safety_score >= 70 %}score-high{% elif safety_score >= 40 %}score-medium{% else %}score-low{% endif %}">
+                    {{ "%.0f"|format(safety_score) }}점
+                </div>
+                <p class="mb-0">안전도 점수 / 예상 소요시간: {{ estimated_time // 60 }}분 {{ estimated_time % 60 }}초</p>
+            </div>
+        </div>
+        
+        <!-- 지도 -->
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="bi bi-map"></i> 경로 지도</h5>
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <!-- 경로 상세 -->
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="bi bi-list-ol"></i> 상세 경로</h5>
+                
+                {% for waypoint in waypoints %}
+                <div class="waypoint-item {% if waypoint.type == 'start' %}waypoint-start{% elif waypoint.type == 'exit' %}waypoint-exit{% endif %}">
+                    <div class="step-number">{{ loop.index }}</div>
+                    
+                    <div class="waypoint-icon">
+                        {% if waypoint.type == 'start' %}
+                        <i class="bi bi-geo-fill text-success"></i>
+                        {% elif waypoint.type == 'exit' %}
+                        <i class="bi bi-door-open-fill text-danger"></i>
+                        {% else %}
+                        <i class="bi bi-arrow-right-circle-fill text-primary"></i>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="waypoint-content">
+                        <h6 class="mb-1">{{ waypoint.name }}</h6>
+                        <p class="mb-1 text-muted">{{ waypoint.floor }}</p>
+                        <p class="mb-0">{{ waypoint.instruction }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- 주의사항 -->
+        <div class="card">
+            <div class="card-body">
+                <h5 class="text-danger"><i class="bi bi-exclamation-octagon"></i> 피난 시 주의사항</h5>
+                <ul>
+                    <li>낮은 자세로 이동하고 연기를 마시지 않도록 주의하세요</li>
+                    <li>엘리베이터 사용을 금지하고 계단을 이용하세요</li>
+                    <li>문을 열기 전 손등으로 문 표면의 온도를 확인하세요</li>
+                    <li>대피 후 절대 건물 안으로 돌아가지 마세요</li>
+                    <li>안전지대 도착 후 119에 신고하고 인원을 확인하세요</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 액션 버튼 -->
+        <div class="card">
+            <div class="card-body text-center">
+                <a href="tel:119" class="btn btn-danger btn-lg mb-2 w-100">
+                    <i class="bi bi-telephone-fill"></i> 119 신고하기
+                </a>
+                <button onclick="window.print()" class="btn btn-secondary w-100">
+                    <i class="bi bi-printer"></i> 경로 인쇄하기
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 경로 데이터
+        const waypoints = {{ waypoints|tojson }};
+        
+        // 지도 초기화
+        const firstPoint = waypoints.find(w => w.lat && w.lng);
+        const map = L.map('map').setView(
+            [firstPoint.lat, firstPoint.lng],
+            17
+        );
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // 경로 마커 추가
+        const routeCoords = [];
+        
+        waypoints.forEach((waypoint, index) => {
+            if (!waypoint.lat || !waypoint.lng) return;
+            
+            routeCoords.push([waypoint.lat, waypoint.lng]);
+            
+            // 마커 아이콘 설정
+            let iconUrl = 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png';
+            if (waypoint.type === 'start') {
+                iconUrl = 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png';
+            } else if (waypoint.type === 'exit') {
+                iconUrl = 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png';
+            }
+            
+            const marker = L.marker([waypoint.lat, waypoint.lng], {
+                icon: L.icon({
+                    iconUrl: iconUrl,
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34]
+                })
+            }).addTo(map);
+            
+            marker.bindPopup(`
+                <b>${index + 1}. ${waypoint.name}</b><br>
+                ${waypoint.floor}<br>
+                <small>${waypoint.instruction}</small>
+            `);
+            
+            if (index === 0) {
+                marker.openPopup();
+            }
+        });
+        
+        // 경로 선 그리기
+        if (routeCoords.length > 1) {
+            L.polyline(routeCoords, {
+                color: '#667eea',
+                weight: 5,
+                opacity: 0.7,
+                dashArray: '10, 10',
+                lineJoin: 'round'
+            }).addTo(map);
+            
+            // 지도 범위 조정
+            map.fitBounds(routeCoords);
+        }
+        
+        // 사용자 현재 위치 표시
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const userLat = position.coords.latitude;
+                const userLng = position.coords.longitude;
+                
+                L.marker([userLat, userLng], {
+                    icon: L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-gold.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41]
+                    })
+                }).addTo(map).bindPopup('현재 위치');
+            });
+        }
+    </script>
+</body>
+</html>

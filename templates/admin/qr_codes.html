@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>QR 코드 관리</h2>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>위치</th>
+                <th>층</th>
+                <th>QR 보기</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for loc in locations %}
+            <tr>
+                <td>{{ loc.id }}</td>
+                <td>{{ loc.place_name }}</td>
+                <td>{{ loc.floor_number }}</td>
+                <td>
+                    <a href="{{ url_for('api_get_qr_code', location_id=loc.id) }}" 
+                       target="_blank" 
+                       class="btn btn-sm btn-primary">
+                       QR 보기
+                    </a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
